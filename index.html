@@ -18,11 +18,11 @@ const add=(p,t,x)=>{const e=document.createElement(t);if(x)e.textContent=x;p.app
 (async()=>{
 const secret=location.hash.slice(1);
 if(!secret){$("s").textContent="Tap your card to open this surprise.";return}
-let d;try{d=await readBox(mb=>$("s").textContent="EGHAZ AHO LOADING...")}catch{$("s").textContent="The box is still being filled. Come back soon.";return}
+let d;try{d=await readBox(mb=>$("s").textContent="eghaz w rakez")}catch{$("s").textContent="The box is still being filled. Come back soon.";return}
 $("s").textContent=d.q||"";
 const a=add($("m"),"input");a.placeholder="Your answer";a.hidden=!d.q;
 const b=add($("m"),"button","Open the box");
-b.onclick=async()=>{b.textContent="Opening…";try{
+b.onclick=async()=>{b.textContent="LETS FUCKING GO";b.style.cssText="background:none;color:#FFD966";try{
 const k=await derive(secret,d.q?a.value:"",d.salt);
 const g=await unpack(new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:d.iv},k,d.ct)));
 const m=$("m");m.textContent="";add(m,"h1",g.title);
