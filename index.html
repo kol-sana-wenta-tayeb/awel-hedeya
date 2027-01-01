@@ -9,7 +9,7 @@ const dec=b=>JSON.parse(new TextDecoder().decode(b));
 async function readBox(progress){const res=await fetch("data.txt",{cache:"no-cache"});if(!res.ok)throw 0;const rd=res.body.getReader(),parts=[];let got=0;
 for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;progress((got/1e6).toFixed(1))}
 const b=new Uint8Array(await new Blob(parts).arrayBuffer());
-if(b[0]===123){const d=dec(b);return{q:d.q,salt:d.salt,iv:unb(d.iv),ct:unb(d.ct)}}
+if(b[0]===123){const d=dec(b);return{q:d.q,salt:unb(d.salt),iv:unb(d.iv),ct:unb(d.ct)}}
 const n=new DataView(b.buffer).getUint32(0),h=dec(b.subarray(4,4+n));return{q:h.q,salt:unb(h.salt),iv:unb(h.iv),ct:b.subarray(4+n)}}
 async function unpack(b){if(b[0]===123)return dec(b);const n=new DataView(b.buffer).getUint32(0),g=dec(b.subarray(4,4+n));let at=4+n;
 for(const r of g.rooms){const out=[];for(const f of r.files){out.push(await toURL(b.subarray(at,at+f.n),f.t));at+=f.n}r.files=out}return g}
@@ -23,7 +23,7 @@ $("s").textContent=d.q||"";
 const a=add($("m"),"input");a.placeholder="Your answer";a.hidden=!d.q;
 const b=add($("m"),"button","Open the box");
 b.onclick=async()=>{b.textContent="Opening…";try{
-const k=await derive(secret,d.q?a.value:"",unb(d.salt));
+const k=await derive(secret,d.q?a.value:"",d.salt);
 const g=await unpack(new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:d.iv},k,d.ct)));
 const m=$("m");m.textContent="";add(m,"h1",g.title);
 for(const r of g.rooms){const x=add(m,"details");add(x,"summary",r.head);add(x,"p",r.text);
