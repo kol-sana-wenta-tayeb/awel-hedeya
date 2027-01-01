@@ -3,18 +3,28 @@ const enc=new TextEncoder();
 const b64=u=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(",")[1]);f.readAsDataURL(new Blob([u]))});
 const unb=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function derive(secret,answer,salt){const m=await crypto.subtle.importKey("raw",enc.encode(secret+"|"+answer.trim().toLowerCase()),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:600000,hash:"SHA-256"},m,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+const u32=n=>{const a=new Uint8Array(4);new DataView(a.buffer).setUint32(0,n);return a};
+const toURL=(bytes,type)=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(new Blob([bytes],{type}))});
+const dec=b=>JSON.parse(new TextDecoder().decode(b));
+async function readBox(progress){const res=await fetch("data.txt",{cache:"no-cache"});if(!res.ok)throw 0;const rd=res.body.getReader(),parts=[];let got=0;
+for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;progress((got/1e6).toFixed(1))}
+const b=new Uint8Array(await new Blob(parts).arrayBuffer());
+if(b[0]===123){const d=dec(b);return{q:d.q,salt:d.salt,iv:unb(d.iv),ct:unb(d.ct)}}
+const n=new DataView(b.buffer).getUint32(0),h=dec(b.subarray(4,4+n));return{q:h.q,salt:unb(h.salt),iv:unb(h.iv),ct:b.subarray(4+n)}}
+async function unpack(b){if(b[0]===123)return dec(b);const n=new DataView(b.buffer).getUint32(0),g=dec(b.subarray(4,4+n));let at=4+n;
+for(const r of g.rooms){const out=[];for(const f of r.files){out.push(await toURL(b.subarray(at,at+f.n),f.t));at+=f.n}r.files=out}return g}
 const $=id=>document.getElementById(id);
 const add=(p,t,x)=>{const e=document.createElement(t);if(x)e.textContent=x;p.append(e);return e};
 (async()=>{
 const secret=location.hash.slice(1);
 if(!secret){$("s").textContent="Tap your card to open this surprise.";return}
-let d;try{d=await(await fetch("data.txt",{cache:"no-store"})).json()}catch{$("s").textContent="The box is still being filled. Come back soon.";return}
+let d;try{d=await readBox(mb=>$("s").textContent="Opening your box… "+mb+" MB")}catch{$("s").textContent="The box is still being filled. Come back soon.";return}
 $("s").textContent=d.q||"";
 const a=add($("m"),"input");a.placeholder="Your answer";a.hidden=!d.q;
 const b=add($("m"),"button","Open the box");
 b.onclick=async()=>{b.textContent="Opening…";try{
 const k=await derive(secret,d.q?a.value:"",unb(d.salt));
-const g=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:unb(d.iv)},k,unb(d.ct))));
+const g=await unpack(new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:d.iv},k,d.ct)));
 const m=$("m");m.textContent="";add(m,"h1",g.title);
 for(const r of g.rooms){const x=add(m,"details");add(x,"summary",r.head);add(x,"p",r.text);
 for(const f of r.files){const t=f.startsWith("data:image")?"img":f.startsWith("data:video")?"video":"audio";const e=add(x,t);e.src=f;e.controls=true}}
@@ -43,7 +53,7 @@ new MutationObserver((_,o)=>{
 for(const d of document.querySelectorAll("details")){
 if(d.firstChild.textContent.trim().toLowerCase()!=="do not press")continue;
 o.disconnect();d.hidden=true;
-const lines=["DO NOT PRESS 🚨","ybni oultlk don't press","khalas mtgrbsh tani","hnhzr baa","last warning btw"];
+const lines=["DO NOT PRESS 🚨","ybni oultlk don't press","ytsa dah ana hatet emoji kaman yaani balash","hnhzr baa","khalsana"];
 let n=0;const b=document.createElement("button");
 b.textContent=lines[0];d.before(b);
 b.onclick=()=>{if(++n<lines.length){b.textContent=lines[n];return}
@@ -73,7 +83,7 @@ const find=n=>all.find(d=>d.firstChild.textContent.trim().toLowerCase()===n);
 const c=find("counter");
 if(c){const since=new Date(c.querySelector("p").textContent.trim());
 if(!isNaN(since)){c.hidden=true;const box=el("div","count"),num=el("b"),sub=el("span");box.append(num,sub);document.querySelector("#m h1").after(box);
-const tick=()=>{const s=Math.floor((Date.now()-since)/1000);num.textContent=Math.floor(s/86400).toLocaleString();sub.textContent="days of trying not to cut you off +"+Math.floor(s/3600)%24+"h "+Math.floor(s/60)%60+"m "+s%60+"s"};tick();setInterval(tick,1000)}}
+const tick=()=>{const s=Math.floor((Date.now()-since)/1000);num.textContent=Math.floor(s/86400).toLocaleString();sub.textContent="days of putting up with each other, plus "+Math.floor(s/3600)%24+"h "+Math.floor(s/60)%60+"m "+s%60+"s"};tick();setInterval(tick,1000)}}
 const k=find("cake");
 if(k){const box=el("div","cake"),row=el("div","candles"),art=el("div"),hint=el("p"),blow=el("button");let left=5,stream,resume;
 hint.textContent="Make a wish…";blow.textContent="Blow out the candles";
@@ -98,7 +108,7 @@ const ac=new AudioContext();try{stream=await navigator.mediaDevices.getUserMedia
 const an=ac.createAnalyser(),data=new Float32Array(2048);an.fftSize=2048;ac.createMediaStreamSource(stream).connect(an);blow.hidden=true;hint.textContent="Now blow! (or tap the flames)";
 let base=0,n=0,hot=0;const timer=setInterval(()=>{if(!left){clearInterval(timer);ac.close();return}an.getFloatTimeDomainData(data);const v=Math.sqrt(data.reduce((a,b)=>a+b*b,0)/data.length);
 if(n++<8){base+=v/8;return}hot=v>Math.max(.09,Math.min(base*3,.3))?hot+1:0;if(hot>2){hot=0;const c=row.querySelector("button:not(.out)");if(c)c.click()}},80)}
-catch{hint.textContent="Blow in the mic or tap each flame to blow it out"}};
+catch{hint.textContent="Tap each flame to blow it out"}};
 box.append(row,art,hint,blow);k.hidden=true;box.append(k);document.getElementById("m").append(box)}
 }).observe(document.getElementById("m"),{childList:true,subtree:true});
 </script>
@@ -120,7 +130,7 @@ const c=make("canvas");c.width=v.videoWidth;c.height=v.videoHeight;
 const x=c.getContext("2d");x.translate(c.width,0);x.scale(-1,1);x.drawImage(v,0,0);
 const pic=make("img"),save=make("a");pic.src=c.toDataURL("image/jpeg",.9);
 save.href=pic.src;save.download="birthday.jpg";save.textContent="Save this memory";save.style.color="#FFD966";
-v.replaceWith(pic);box.append(save);title.textContent="sexy neik.";
+v.replaceWith(pic);box.append(save);title.textContent="Perfect.";
 }catch{v.remove();title.textContent="smile anyway"}
 finally{if(cam)cam.getTracks().forEach(t=>t.stop())}
 });
@@ -162,8 +172,8 @@ b.style.setProperty("--r",((i%2?1:-1)*(3+Math.random()*7))+"deg");
 b.style[i%2?"marginLeft":"marginRight"]="auto";
 b.style.animationDelay="-"+Math.random()*3+"s";
 b.onclick=()=>{b.classList.add("won");for(const x of all){x.disabled=true;if(x!==b)x.classList.add("no")}
-stub.textContent=line.startsWith("*")?"FUCK BITCHES":"YOURS";
-if(line.startsWith("*"))txt.textContent="enta sada't wla eh😂🫵"};
+stub.textContent=line.startsWith("*")?"NOPE":"YOURS";
+if(line.startsWith("*"))txt.textContent="HAHAHA YOU REALLY THOUGHT😂🫵"};
 box.append(b);return b});
 d.replaceWith(box);
 }).observe(document.getElementById("m"),{childList:true,subtree:true});

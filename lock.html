@@ -3,6 +3,16 @@ const enc=new TextEncoder();
 const b64=u=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(",")[1]);f.readAsDataURL(new Blob([u]))});
 const unb=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function derive(secret,answer,salt){const m=await crypto.subtle.importKey("raw",enc.encode(secret+"|"+answer.trim().toLowerCase()),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:600000,hash:"SHA-256"},m,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+const u32=n=>{const a=new Uint8Array(4);new DataView(a.buffer).setUint32(0,n);return a};
+const toURL=(bytes,type)=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(new Blob([bytes],{type}))});
+const dec=b=>JSON.parse(new TextDecoder().decode(b));
+async function readBox(progress){const res=await fetch("data.txt",{cache:"no-cache"});if(!res.ok)throw 0;const rd=res.body.getReader(),parts=[];let got=0;
+for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;progress((got/1e6).toFixed(1))}
+const b=new Uint8Array(await new Blob(parts).arrayBuffer());
+if(b[0]===123){const d=dec(b);return{q:d.q,salt:d.salt,iv:unb(d.iv),ct:unb(d.ct)}}
+const n=new DataView(b.buffer).getUint32(0),h=dec(b.subarray(4,4+n));return{q:h.q,salt:unb(h.salt),iv:unb(h.iv),ct:b.subarray(4+n)}}
+async function unpack(b){if(b[0]===123)return dec(b);const n=new DataView(b.buffer).getUint32(0),g=dec(b.subarray(4,4+n));let at=4+n;
+for(const r of g.rooms){const out=[];for(const f of r.files){out.push(await toURL(b.subarray(at,at+f.n),f.t));at+=f.n}r.files=out}return g}
 const $=id=>document.getElementById(id);
 function room(){const f=document.createElement("fieldset");f.innerHTML='<input placeholder="Section name, e.g. Open when you’re bored"><textarea rows=5 placeholder="Your message"></textarea><input type=file multiple accept="image/*,audio/*,video/*">';$("rooms").append(f);f.kept=[];return f}
 function keep(f,u){f.kept.push(u);const t=u.startsWith("data:image")?"img":u.startsWith("data:video")?"video":"audio";
@@ -12,10 +22,10 @@ $("load").onclick=async()=>{try{
 const secret=$("link").value.trim().split("#")[1];
 if(!secret)return $("out").textContent="Paste your secret link in the box above first.";
 $("out").textContent="Loading…";
-const d=await(await fetch("data.txt",{cache:"no-store"})).json();
+const d=await readBox(mb=>$("out").textContent="Loading… "+mb+" MB");
 if(d.q&&!$("a").value.trim()){$("q").value=d.q;return $("out").textContent="Type the answer to your question, then tap Load again."}
 const k=await derive(secret,d.q?$("a").value:"",unb(d.salt));
-const g=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:unb(d.iv)},k,unb(d.ct))));
+const g=await unpack(new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:d.iv},k,d.ct)));
 $("title").value=g.title;$("q").value=d.q;$("rooms").textContent="";
 for(const r of g.rooms){const f=room();f.children[0].value=r.head;f.children[1].value=r.text;r.files.forEach(u=>keep(f,u))}
 $("out").textContent="Loaded. Edit anything, then tap Lock and download."}catch{$("out").textContent="Couldn’t load. Check the link and answer."}};
@@ -33,9 +43,12 @@ $("out").textContent="Locking…";
 const rooms=[];for(const f of $("rooms").children){const [h,t,p]=f.children;rooms.push({head:h.value,text:t.value,files:f.kept.concat(await Promise.all([...p.files].map(photo)))})}
 const secret=$("link").value.trim().split("#")[1]||(await b64(crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=/g,"");
 const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
-const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},await derive(secret,q?a:"",salt),enc.encode(JSON.stringify({title:$("title").value,rooms})));
-const file=JSON.stringify({q,salt:await b64(salt),iv:await b64(iv),ct:await b64(ct)});
-const l=document.createElement("a");l.href=URL.createObjectURL(new Blob([file]));l.download="data.txt";l.click();
-$("out").textContent="Downloaded data.txt ("+(file.length/1e6).toFixed(1)+" MB).\n\nYour secret link, save it now:\n"+new URL("./",location.href).href+"#"+secret;
+const media=[];const meta=enc.encode(JSON.stringify({title:$("title").value,rooms:rooms.map(r=>({head:r.head,text:r.text,files:r.files.map(u=>{const c=u.indexOf(";base64,"),bytes=unb(u.slice(c+8));media.push(bytes);return{t:u.slice(5,c),n:bytes.length}})}))}));
+const plain=await new Blob([u32(meta.length),meta,...media]).arrayBuffer();
+const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},await derive(secret,q?a:"",salt),plain);
+const head=enc.encode(JSON.stringify({q,salt:await b64(salt),iv:await b64(iv)}));
+const file=new Blob([u32(head.length),head,ct]);
+const l=document.createElement("a");l.href=URL.createObjectURL(file);l.download="data.txt";l.click();
+$("out").textContent="Downloaded data.txt ("+(file.size/1e6).toFixed(1)+" MB).\n\nYour secret link, save it now:\n"+new URL("./",location.href).href+"#"+secret;
 }catch(e){$("out").textContent="Couldn’t lock it: "+e.message}};
 </script>
