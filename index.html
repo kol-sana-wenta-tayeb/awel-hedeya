@@ -167,7 +167,7 @@ const lines=d.querySelector("p").textContent.split("\n").map(x=>x.trim()).filter
 const box=el("div","coupons"),h=el("h2");h.textContent="Choose your coupon";box.append(h);
 const all=lines.map((line,i)=>{
 const b=el("button","ticket"),stub=el("small"),txt=el("span");
-stub.textContent="№ 0"+(i+1);txt.textContent=line.replace(/^\*/,"");b.append(stub,txt);
+stub.textContent="Option 0"+(i+1);txt.textContent=line.replace(/^\*/,"");b.append(stub,txt);
 b.style.setProperty("--r",((i%2?1:-1)*(3+Math.random()*7))+"deg");
 b.style[i%2?"marginLeft":"marginRight"]="auto";
 b.style.animationDelay="-"+Math.random()*3+"s";
