@@ -18,7 +18,7 @@ const add=(p,t,x)=>{const e=document.createElement(t);if(x)e.textContent=x;p.app
 (async()=>{
 const secret=location.hash.slice(1);
 if(!secret){$("s").textContent="Tap your card to open this surprise.";return}
-let d;try{d=await readBox(mb=>$("s").textContent="Opening your box… "+mb+" MB")}catch{$("s").textContent="The box is still being filled. Come back soon.";return}
+let d;try{d=await readBox(mb=>$("s").textContent="EGHAZ AHO LOADING...")}catch{$("s").textContent="The box is still being filled. Come back soon.";return}
 $("s").textContent=d.q||"";
 const a=add($("m"),"input");a.placeholder="Your answer";a.hidden=!d.q;
 const b=add($("m"),"button","Open the box");
@@ -53,7 +53,7 @@ new MutationObserver((_,o)=>{
 for(const d of document.querySelectorAll("details")){
 if(d.firstChild.textContent.trim().toLowerCase()!=="do not press")continue;
 o.disconnect();d.hidden=true;
-const lines=["DO NOT PRESS 🚨","ybni oultlk don't press","ytsa dah ana hatet emoji kaman yaani balash","hnhzr baa","khalsana"];
+const lines=["DO NOT PRESS 🚨","ybni oultlk don't press","????????????","hnhzr baa","last warning btw","nah"];
 let n=0;const b=document.createElement("button");
 b.textContent=lines[0];d.before(b);
 b.onclick=()=>{if(++n<lines.length){b.textContent=lines[n];return}
@@ -172,8 +172,8 @@ b.style.setProperty("--r",((i%2?1:-1)*(3+Math.random()*7))+"deg");
 b.style[i%2?"marginLeft":"marginRight"]="auto";
 b.style.animationDelay="-"+Math.random()*3+"s";
 b.onclick=()=>{b.classList.add("won");for(const x of all){x.disabled=true;if(x!==b)x.classList.add("no")}
-stub.textContent=line.startsWith("*")?"NOPE":"YOURS";
-if(line.startsWith("*"))txt.textContent="HAHAHA YOU REALLY THOUGHT😂🫵"};
+stub.textContent=line.startsWith("*")?"FUCK BITCHES":"GET READY";
+if(line.startsWith("*"))txt.textContent="enta aabet"};
 box.append(b);return b});
 d.replaceWith(box);
 }).observe(document.getElementById("m"),{childList:true,subtree:true});
