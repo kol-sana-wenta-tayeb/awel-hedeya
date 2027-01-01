@@ -83,7 +83,7 @@ const find=n=>all.find(d=>d.firstChild.textContent.trim().toLowerCase()===n);
 const c=find("counter");
 if(c){const since=new Date(c.querySelector("p").textContent.trim());
 if(!isNaN(since)){c.hidden=true;const box=el("div","count"),num=el("b"),sub=el("span");box.append(num,sub);document.querySelector("#m h1").after(box);
-const tick=()=>{const s=Math.floor(Date.now()-new Date().getTimezoneOffset()*60000-since/1000);num.textContent=Math.floor(s/86400).toLocaleString();sub.textContent="days of trying not to cut you off +"+Math.floor(s/3600)%24+"h "+Math.floor(s/60)%60+"m "+s%60+"s"};tick();setInterval(tick,1000)}}
+const tick=()=>{const s=Math.floor((Date.now()-new Date().getTimezoneOffset()*60000-since)/1000);num.textContent=Math.floor(s/86400).toLocaleString();sub.textContent="days of trying not to cut you off +"+Math.floor(s/3600)%24+"h "+Math.floor(s/60)%60+"m "+s%60+"s"};tick();setInterval(tick,1000)}}
 const k=find("cake");
 if(k){const box=el("div","cake"),row=el("div","candles"),art=el("div"),hint=el("p"),blow=el("button");let left=5,stream,resume;
 hint.textContent="Make a wish…";blow.textContent="Blow out the candles";
@@ -152,11 +152,15 @@ if(b)b.click();
 <style>
 .coupons{margin:3rem 0;text-align:center}
 .coupons h2{font:italic 1.8rem Georgia,serif;color:#FFD966;margin:0 0 1.5rem}
-.coupons button.ticket{display:flex;align-items:stretch;width:78%;max-width:340px;min-height:96px;padding:0;margin:.4rem 0;border-radius:10px;background:#FFD966;color:#6E4700;opacity:1;transform:rotate(var(--r));animation:bob 3.5s ease-in-out infinite alternate;
--webkit-mask:radial-gradient(circle 11px at 72px 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 11px at 72px 100%,#0000 98%,#000) bottom/100% 51% no-repeat}
-.ticket small{width:72px;flex:none;display:flex;align-items:center;justify-content:center;border-right:2px dashed #6E4700;font-size:.7rem;letter-spacing:2px;box-sizing:border-box}
-.ticket span{flex:1;align-self:center;margin:8px;padding:.6rem;border:1px solid #6E470066;border-radius:6px;font-style:italic;font-size:1.05rem}
-.coupons button.ticket{position:relative}.coupons button.ticket.no{background:#8c7a5c;color:#3a322b;animation:none;box-shadow:inset 0 0 0 3px #3a322b}.coupons button.ticket.won{z-index:2}
+.coupons button.ticket{display:block;position:relative;width:80%;max-width:340px;padding:0;margin:.4rem 0;border-radius:0;background:none;color:#5a3a05;transform:rotate(var(--r));animation:bob 3.5s ease-in-out infinite alternate;filter:drop-shadow(0 7px 8px #0007)}
+.ticket .paper{display:flex;min-height:108px;background:radial-gradient(#6E470018 1px,transparent 1.5px) 0 0/7px 7px,linear-gradient(135deg,#fff3c4,#FFD966 55%,#eabd4e);
+-webkit-mask:radial-gradient(circle 10px at 78px 0,#0000 97%,#000) top left/100% 51% no-repeat,radial-gradient(circle 10px at 78px 100%,#0000 97%,#000) bottom left/100% 51% no-repeat}
+.ticket small{width:78px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0 4px;box-sizing:border-box;border-right:2px dashed #6E470099;background:#6E470014;font:italic bold .8rem/1.25 Georgia,serif;letter-spacing:.5px}
+.ticket small:before,.ticket small:after{content:"✦";font-style:normal;font-size:.6rem;opacity:.6}
+.ticket span{flex:1;display:flex;align-items:center;justify-content:center;margin:8px 10px;padding:.5rem .7rem;border:3px double #6E470088;border-radius:8px;font-style:italic;font-size:1.1rem;line-height:1.35}
+.coupons button.ticket.no{animation:none;color:#3a322b}
+.ticket.no .paper{background:#9a8763}
+.coupons button.ticket.won{z-index:2}
 @keyframes bob{to{transform:translateY(-8px) rotate(calc(var(--r) + 2deg))}}
 </style>
 <script>
@@ -167,7 +171,7 @@ const lines=d.querySelector("p").textContent.split("\n").map(x=>x.trim()).filter
 const box=el("div","coupons"),h=el("h2");h.textContent="Choose your coupon";box.append(h);
 const all=lines.map((line,i)=>{
 const b=el("button","ticket"),stub=el("small"),txt=el("span");
-stub.textContent="Option 0"+(i+1);txt.textContent=line.replace(/^\*/,"");b.append(stub,txt);
+stub.textContent="№ 0"+(i+1);txt.textContent=line.replace(/^\*/,"");const paper=el("div","paper");paper.append(stub,txt);b.append(paper);
 b.style.setProperty("--r",((i%2?1:-1)*(3+Math.random()*7))+"deg");
 b.style[i%2?"marginLeft":"marginRight"]="auto";
 b.style.animationDelay="-"+Math.random()*3+"s";
